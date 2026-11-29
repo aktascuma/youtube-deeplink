@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Deep Link Dönüştürücü</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: rgba(24, 24, 27, 0.82);
+      --surface-solid: #18181b;
+      --surface-2: #27272a;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #ff0000;
+      --accent-hover: #e11d48;
+      --accent-glow: rgba(255, 0, 0, 0.25);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --success: #22c55e;
+      --error-bg: rgba(239, 68, 68, 0.12);
+      --error-border: rgba(239, 68, 68, 0.4);
+      --error-text: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(255, 0, 0, 0.16), transparent 70%),
+        radial-gradient(circle at 15% 85%, rgba(255, 0, 0, 0.05), transparent 40%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(24, 24, 27, 0.9);
+      border: 1px solid var(--border-strong);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #e4e4e7;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .yt-icon {
+      width: 24px;
+      height: 17px;
+      background: linear-gradient(135deg, #ff1a1a, #cc0000);
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 2px 10px var(--accent-glow);
+    }
+
+    .yt-icon::after {
+      content: "";
+      border-style: solid;
+      border-width: 4px 0 4px 7px;
+      border-color: transparent transparent transparent #ffffff;
+      margin-left: 1px;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 4vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 600px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .url-input {
+      flex: 1;
+      min-width: 220px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.18);
+    }
+
+    .url-input::placeholder {
+      color: #6b6b6b;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff1a1a 0%, #cc0000 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 13px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 0, 0, 0.28);
+      transition: transform 0.12s, box-shadow 0.18s, filter 0.18s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 8px 26px rgba(255, 0, 0, 0.38);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .examples {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .chip {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .chip:hover {
+      background: #333333;
+      border-color: #555555;
+    }
+
+    /* Error Box */
+    .error-box {
+      display: none;
+      margin-top: 14px;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .error-box.visible {
+      display: flex;
+    }
+
+    /* Results */
+    .results {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .results.visible {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 0, 0, 0.15);
+      color: #ff5555;
+      border: 1px solid rgba(255, 0, 0, 0.35);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .parsed-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .parsed-id strong {
+      color: var(--text);
+    }
+
+    .link-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .link-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .link-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .link-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .link-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .link-output {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #d4d4d4;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      white-space: nowrap;
+      user-select: all;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .link-output:hover {
+      border-color: #666;
+      background: #242424;
+    }
+
+    .link-output.copied-flash {
+      border-color: var(--success);
+      background: rgba(43, 166, 64, 0.14);
+    }
+
+    .short-name-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .short-name-input {
+      flex: 1;
+      min-width: 200px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .short-name-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.15);
+    }
+
+    .short-name-input::placeholder {
+      color: #6b6b6b;
+    }
+
+    /* Saved Records Card */
+    .saved-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .saved-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .saved-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .saved-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .count-badge {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .saved-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 180px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--error-text);
+      border: 1px solid var(--error-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-danger-outline:hover {
+      background: var(--error-bg);
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .saved-empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 24px 12px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    .saved-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .saved-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .saved-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .saved-short-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .saved-type-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 0, 0, 0.14);
+      color: #ff6b6b;
+      border: 1px solid rgba(255, 0, 0, 0.3);
+    }
+
+    .saved-date {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .btn-delete {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .btn-delete:hover {
+      color: var(--error-text);
+      border-color: var(--error-border);
+      background: var(--error-bg);
+    }
+
+    .saved-links-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .saved-link-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .saved-link-pill:hover {
+      border-color: var(--accent);
+      background: #252525;
+    }
+
+    .saved-link-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 78px;
+      flex-shrink: 0;
+    }
+
+    .saved-link-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: #d4d4d4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .load-more-btn {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .load-more-btn:hover {
+      background: #333333;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #222222;
+      color: #ffffff;
+      border: 1px solid var(--success);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .local-warning {
+      display: none;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .local-warning.visible {
+      display: block;
+    }
+
+    .base-url-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .base-url-input {
+      flex: 1;
+      min-width: 200px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      outline: none;
+    }
+
+    .base-url-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-copy {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-copy:hover {
+      background: #363636;
+      border-color: #555;
+    }
+
+    .btn-copy.copied {
+      background: rgba(43, 166, 64, 0.18);
+      border-color: var(--success);
+      color: #5ce074;
+    }
+
+    /* Test Actions */
+    .test-section {
+      margin-top: 4px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .test-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .test-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-test {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-test:hover {
+      background: #353535;
+      border-color: var(--accent);
+    }
+
+    /* Redirect Overlay (?open=...) */
+    .redirect-screen {
+      display: none;
+      text-align: center;
+      padding: 36px 24px;
+      gap: 16px;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .redirect-screen.visible {
+      display: flex;
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid var(--surface-2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #777777;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 560px) {
+      .card {
+        padding: 16px;
+      }
+      .btn-primary {
+        width: 100%;
+      }
+      .link-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-copy {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="logo-badge">
+        <span class="yt-icon" aria-hidden="true"></span>
+        <span>DEEP LINK DÖNÜŞTÜRÜCÜ</span>
+      </div>
+      <h1>YouTube Uygulama İçi Tarayıcı Engelleyici</h1>
+      <p class="subtitle">
+        Video, Shorts ve kanal bağlantılarınızı Instagram veya Facebook tarayıcılarına takılmadan doğrudan YouTube mobil uygulamasında açılan derin bağlantılara dönüştürün.
+      </p>
+    </header>
+
+    <!-- Akıllı Yönlendirme Ekranı (?open=...) -->
+    <section class="card redirect-screen" id="redirectScreen" aria-live="polite">
+      <div class="spinner"></div>
+      <h2 style="font-size:1.2rem;">YouTube Uygulamasına Yönlendiriliyor...</h2>
+      <p class="subtitle" id="redirectInfo">Cihazınız algılanıyor ve uygun bağlantı hazırlanıyor.</p>
+      <div class="test-buttons" style="justify-content:center;">
+        <a class="btn-primary" id="manualFallbackBtn" href="#" style="text-decoration:none;">YouTube'da Aç</a>
+        <a class="btn-test" href="?" id="backToToolBtn">Dönüştürücüye Dön</a>
+      </div>
+    </section>
+
+    <!-- Ana Dönüştürücü Kartı -->
+    <section class="card" id="converterCard">
+      <label class="input-label" for="ytInput">YouTube Linkini Yapıştırın</label>
+      <div class="input-group">
+        <input
+          type="text"
+          id="ytInput"
+          class="url-input"
+          placeholder="Örn: https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" id="convertBtn" class="btn-primary">Dönüştür &amp; Kaydet</button>
+      </div>
+
+      <div class="short-name-row">
+        <input
+          type="text"
+          id="shortNameInput"
+          class="short-name-input"
+          placeholder="Kısa isim (opsiyonel, örn: Ürün Tanıtım Videosu)"
+          maxlength="80"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="examples">
+        <span>Örnek dene:</span>
+        <button type="button" class="chip" data-sample="https://www.youtube.com/watch?v=dQw4w9WgXcQ">Video</button>
+        <button type="button" class="chip" data-sample="https://youtu.be/jNQXAC9IVRw">youtu.be</button>
+        <button type="button" class="chip" data-sample="https://www.youtube.com/shorts/aqz-KE-bpKQ">Shorts</button>
+        <button type="button" class="chip" data-sample="https://www.youtube.com/@GoogleDevelopers">Kanal (@)</button>
+        <button type="button" class="chip" data-sample="https://www.youtube.com/channel/UC_x5XG1OV2P6uZZ5FSM9Ttw">Kanal (ID)</button>
+      </div>
+
+      <div class="error-box" id="errorBox" role="alert">
+        <span>⚠️</span>
+        <span id="errorText">Geçerli bir YouTube video, Shorts, embed veya kanal bağlantısı girin.</span>
+      </div>
+    </section>
+
+    <!-- Çıktı Kartı -->
+    <section class="card results" id="resultsCard" aria-live="polite">
+      <div class="meta-bar">
+        <span class="type-badge" id="typeBadge">🎬 Video</span>
+        <span class="parsed-id">Ayıklanan Kimlik: <strong id="parsedValue">-</strong></span>
+      </div>
+
+      <!-- 1. Evrensel Mobil Deep Link -->
+      <div class="link-card">
+        <div class="link-header">
+          <div>
+            <div class="link-title">1. Evrensel Mobil Deep Link (iOS &amp; Android)</div>
+            <div class="link-desc"><code>vnd.youtube://</code> şemasıyla doğrudan YouTube uygulamasını tetikler.</div>
+          </div>
+        </div>
+        <div class="link-row">
+          <div class="link-output" id="outUniversal">-</div>
+          <button type="button" class="btn-copy" data-target="outUniversal">Kopyala</button>
+        </div>
+      </div>
+
+      <!-- 2. Android Intent Linki -->
+      <div class="link-card">
+        <div class="link-header">
+          <div>
+            <div class="link-title">2. Android Intent Linki (Instagram / Facebook Uyumlu)</div>
+            <div class="link-desc">Uygulama içi tarayıcıdan çıkıp doğrudan Android YouTube uygulamasını açar.</div>
+          </div>
+        </div>
+        <div class="link-row">
+          <div class="link-output" id="outIntent">-</div>
+          <button type="button" class="btn-copy" data-target="outIntent">Kopyala</button>
+        </div>
+      </div>
+
+      <!-- 3. Akıllı Yönlendirme Linki -->
+      <div class="link-card">
+        <div class="link-header">
+          <div>
+            <div class="link-title">3. Akıllı Yönlendirme Linki (<code>?open=...</code>)</div>
+            <div class="link-desc">Android, iOS (1.5 sn fallback) ve Masaüstü cihazları otomatik algılar.</div>
+          </div>
+        </div>
+        <div class="local-warning" id="localWarning">
+          ⚠️ <strong>Yerel Dosya Uyarısı:</strong> Sayfayı <code>file://</code> (veya <code>localhost</code>) üzerinden açtığınız için bu Akıllı Link başka cihazlarda açılmaz. Başka cihazlarda çalışması için bu <code>index.html</code> dosyasını bir web sunucusuna (GitHub Pages, Netlify vb.) yükleyip aşağıdaki alana yayın adresini girin.
+        </div>
+        <div class="link-row">
+          <div class="link-output" id="outSmart">-</div>
+          <button type="button" class="btn-copy" data-target="outSmart">Kopyala</button>
+        </div>
+        <div class="base-url-row">
+          <input
+            type="url"
+            id="baseUrlInput"
+            class="base-url-input"
+            placeholder="Yayın adresi (örn: https://siteniz.com/index.html)"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="btn-copy" id="saveBaseUrlBtn">Adresi Kaydet</button>
+        </div>
+      </div>
+
+      <!-- Telefonda Test Et -->
+      <div class="test-section">
+        <div class="test-title">Hızlı Önizleme ve Test</div>
+        <div class="test-buttons">
+          <a class="btn-test" id="testUniversal" href="#">📱 Telefonda Test Et (vnd.youtube)</a>
+          <a class="btn-test" id="testIntent" href="#">🤖 Android Intent Test Et</a>
+          <a class="btn-test" id="testSmart" href="#">⚡ Akıllı Linki Test Et</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kayıtlı Bağlantılar Kartı (1000+ Kayıt Destekli) -->
+    <section class="card saved-card" id="savedCard">
+      <div class="saved-header">
+        <div class="saved-title-wrap">
+          <h2 class="saved-title">Kayıtlı Bağlantılar</h2>
+          <span class="count-badge" id="savedCountBadge">0 kayıt</span>
+        </div>
+        <button type="button" class="btn-danger-outline" id="clearAllBtn" style="display:none;">Tümünü Sil</button>
+      </div>
+
+      <div class="saved-controls">
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Kısa isim, ID veya tür ile ara..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="saved-list" id="savedList">
+        <div class="saved-empty">Henüz kayıtlı bağlantı yok. Yukarıdan bir YouTube linki dönüştürün.</div>
+      </div>
+
+      <button type="button" class="load-more-btn" id="loadMoreBtn" style="display:none;">
+        Daha Fazla Göster
+      </button>
+    </section>
+
+    <p class="footer-note">
+      Tamamen tarayıcınızda çalışır • IndexedDB ile 1000+ kayıt destekler.
+    </p>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Panoya kopyalandı!</div>
+
+  <script>
+    (function () {
+      const ytInput = document.getElementById("ytInput");
+      const shortNameInput = document.getElementById("shortNameInput");
+      const convertBtn = document.getElementById("convertBtn");
+      const errorBox = document.getElementById("errorBox");
+      const errorText = document.getElementById("errorText");
+      const resultsCard = document.getElementById("resultsCard");
+      const converterCard = document.getElementById("converterCard");
+      const savedCard = document.getElementById("savedCard");
+      const redirectScreen = document.getElementById("redirectScreen");
+
+      const typeBadge = document.getElementById("typeBadge");
+      const parsedValue = document.getElementById("parsedValue");
+      const outUniversal = document.getElementById("outUniversal");
+      const outIntent = document.getElementById("outIntent");
+      const outSmart = document.getElementById("outSmart");
+
+      const testUniversal = document.getElementById("testUniversal");
+      const testIntent = document.getElementById("testIntent");
+      const testSmart = document.getElementById("testSmart");
+
+      const savedCountBadge = document.getElementById("savedCountBadge");
+      const savedList = document.getElementById("savedList");
+      const searchInput = document.getElementById("searchInput");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+      const loadMoreBtn = document.getElementById("loadMoreBtn");
+      const toastEl = document.getElementById("toast");
+      const localWarning = document.getElementById("localWarning");
+      const baseUrlInput = document.getElementById("baseUrlInput");
+      const saveBaseUrlBtn = document.getElementById("saveBaseUrlBtn");
+
+      const BASE_URL_KEY = "yt_deeplink_base_url";
+      let lastParsed = null;
+
+      const DB_NAME = "yt_deeplink_db";
+      const STORE_NAME = "records";
+      const PAGE_SIZE = 50;
+
+      let db = null;
+      let allRecords = [];
+      let visibleLimit = PAGE_SIZE;
+      let toastTimer = null;
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("visible");
+        }, 1600);
+      }
+
+      async function copyText(text) {
+        if (!text || text === "-") return false;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showToast("Panoya kopyalandı!");
+        return true;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // IndexedDB Storage (supports 1000+ records effortlessly)
+      function openDatabase() {
+        return new Promise((resolve) => {
+          if (!("indexedDB" in window)) {
+            resolve(null);
+            return;
+          }
+          try {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const database = e.target.result;
+              if (!database.objectStoreNames.contains(STORE_NAME)) {
+                const store = database.createObjectStore(STORE_NAME, {
+                  keyPath: "id",
+                  autoIncrement: true
+                });
+                store.createIndex("createdAt", "createdAt", { unique: false });
+              }
+            };
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
+        });
+      }
+
+      async function loadAllRecords() {
+        if (!db) {
+          try {
+            const raw = localStorage.getItem("yt_deeplink_records");
+            allRecords = raw ? JSON.parse(raw) : [];
+          } catch {
+            allRecords = [];
+          }
+          renderSavedList();
+          return;
+        }
+
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.getAll();
+          req.onsuccess = () => {
+            allRecords = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+            renderSavedList();
+            resolve();
+          };
+          req.onerror = () => {
+            allRecords = [];
+            renderSavedList();
+            resolve();
+          };
+        });
+      }
+
+      async function addRecord(record) {
+        if (!db) {
+          record.id = Date.now() + Math.random();
+          allRecords.unshift(record);
+          try {
+            localStorage.setItem("yt_deeplink_records", JSON.stringify(allRecords));
+          } catch {}
+          renderSavedList();
+          return;
+        }
+
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.add(record);
+          req.onsuccess = (e) => {
+            record.id = e.target.result;
+            allRecords.unshift(record);
+            renderSavedList();
+            resolve();
+          };
+          req.onerror = () => resolve();
+        });
+      }
+
+      async function deleteRecord(id) {
+        allRecords = allRecords.filter((r) => r.id !== id);
+        if (!db) {
+          try {
+            localStorage.setItem("yt_deeplink_records", JSON.stringify(allRecords));
+          } catch {}
+          renderSavedList();
+          return;
+        }
+
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.delete(id);
+          req.onsuccess = () => {
+            renderSavedList();
+            resolve();
+          };
+          req.onerror = () => {
+            renderSavedList();
+            resolve();
+          };
+        });
+      }
+
+      async function clearAllRecords() {
+        allRecords = [];
+        if (!db) {
+          try {
+            localStorage.removeItem("yt_deeplink_records");
+          } catch {}
+          renderSavedList();
+          return;
+        }
+
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.clear();
+          req.onsuccess = () => {
+            renderSavedList();
+            resolve();
+          };
+          req.onerror = () => {
+            renderSavedList();
+            resolve();
+          };
+        });
+      }
+
+      function formatDate(ts) {
+        const d = new Date(ts);
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function renderSavedList() {
+        const query = (searchInput.value || "").trim().toLowerCase();
+        const filtered = query
+          ? allRecords.filter((r) =>
+              (r.shortName || "").toLowerCase().includes(query) ||
+              (r.parsedId || "").toLowerCase().includes(query) ||
+              (r.label || "").toLowerCase().includes(query)
+            )
+          : allRecords;
+
+        savedCountBadge.textContent = `${allRecords.length} kayıt`;
+        clearAllBtn.style.display = allRecords.length > 0 ? "inline-block" : "none";
+
+        if (filtered.length === 0) {
+          savedList.innerHTML = `<div class="saved-empty">${
+            allRecords.length === 0
+              ? "Henüz kayıtlı bağlantı yok. Yukarıdan bir YouTube linki dönüştürün."
+              : "Aramanızla eşleşen kayıt bulunamadı."
+          }</div>`;
+          loadMoreBtn.style.display = "none";
+          return;
+        }
+
+        const slice = filtered.slice(0, visibleLimit);
+        savedList.innerHTML = slice
+          .map((item) => {
+            return `
+              <div class="saved-item" data-id="${item.id}">
+                <div class="saved-item-top">
+                  <div class="saved-item-meta">
+                    <span class="saved-short-name">${escapeHtml(item.shortName)}</span>
+                    <span class="saved-type-pill">${escapeHtml(item.label)}</span>
+                    <span class="saved-date">${formatDate(item.createdAt)}</span>
+                  </div>
+                  <button type="button" class="btn-delete" data-delete-id="${item.id}" title="Kaydı Sil">Sil</button>
+                </div>
+                <div class="saved-links-grid">
+                  <button type="button" class="saved-link-pill" data-copy-url="${escapeHtml(item.universalUrl)}" title="Kopyalamak için tıklayın">
+                    <span class="saved-link-tag">Deep Link</span>
+                    <span class="saved-link-url">${escapeHtml(item.universalUrl)}</span>
+                  </button>
+                  <button type="button" class="saved-link-pill" data-copy-url="${escapeHtml(item.intentUrl)}" title="Kopyalamak için tıklayın">
+                    <span class="saved-link-tag">Android Intent</span>
+                    <span class="saved-link-url">${escapeHtml(item.intentUrl)}</span>
+                  </button>
+                  <button type="button" class="saved-link-pill" data-copy-url="${escapeHtml(item.smartUrl)}" title="Kopyalamak için tıklayın">
+                    <span class="saved-link-tag">Akıllı Link</span>
+                    <span class="saved-link-url">${escapeHtml(item.smartUrl)}</span>
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        if (filtered.length > visibleLimit) {
+          loadMoreBtn.style.display = "block";
+          loadMoreBtn.textContent = `Daha Fazla Göster (${filtered.length - visibleLimit} kayıt daha)`;
+        } else {
+          loadMoreBtn.style.display = "none";
+        }
+      }
+
+      /**
+       * Parses YouTube video, Shorts, embed, youtu.be, @handle and /channel/ URLs.
+       * @param {string} raw
+       */
+      function parseYouTubeUrl(raw) {
+        if (!raw || typeof raw !== "string") return null;
+        let trimmed = raw.trim();
+        if (!trimmed) return null;
+
+        if (!/^https?:\/\//i.test(trimmed)) {
+          trimmed = "https://" + trimmed;
+        }
+
+        // Verify hostname is a YouTube domain
+        const domainRegex = /^https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(?:\/|$)/i;
+        if (!domainRegex.test(trimmed)) {
+          return null;
+        }
+
+        // 1. Shortened youtu.be/ID
+        const shortBeMatch = trimmed.match(/youtu\.be\/([a-zA-Z0-9_-]{11})(?:[?&#/]|$)/i);
+        if (shortBeMatch) {
+          return { type: "video", label: "🎬 Video (youtu.be)", id: shortBeMatch[1] };
+        }
+
+        // 2. Shorts: youtube.com/shorts/ID
+        const shortsMatch = trimmed.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})(?:[?&#/]|$)/i);
+        if (shortsMatch) {
+          return { type: "shorts", label: "⚡ YouTube Shorts", id: shortsMatch[1] };
+        }
+
+        // 3. Embed / Live: youtube.com/embed/ID or /live/ID
+        const embedMatch = trimmed.match(/(?:youtube\.com|youtube-nocookie\.com)\/(?:embed|live|v)\/([a-zA-Z0-9_-]{11})(?:[?&#/]|$)/i);
+        if (embedMatch) {
+          return { type: "video", label: "🎬 Video (Embed)", id: embedMatch[1] };
+        }
+
+        // 4. Standard watch?v=ID
+        const watchMatch = trimmed.match(/youtube\.com\/watch\?(?:[^#]*&)?v=([a-zA-Z0-9_-]{11})(?:[&#]|$)/i);
+        if (watchMatch) {
+          return { type: "video", label: "🎬 Standart Video", id: watchMatch[1] };
+        }
+
+        // 5. Channel Handle: youtube.com/@username
+        const handleMatch = trimmed.match(/youtube\.com\/@([a-zA-Z0-9._-]+)(?:[?&#/]|$)/i);
+        if (handleMatch) {
+          return { type: "channel_handle", label: "📺 Kanal (@Kullanıcı)", id: "@" + handleMatch[1] };
+        }
+
+        // 6. Channel ID: youtube.com/channel/UC...
+        const channelIdMatch = trimmed.match(/youtube\.com\/channel\/(UC[a-zA-Z0-9_-]{20,})(?:[?&#/]|$)/i);
+        if (channelIdMatch) {
+          return { type: "channel_id", label: "📺 Kanal (ID)", id: channelIdMatch[1] };
+        }
+
+        return null;
+      }
+
+      function buildLinks(parsed) {
+        let webUrl = "";
+        let universalUrl = "";
+        let intentPath = "";
+        let openParam = "";
+
+        if (parsed.type === "video") {
+          webUrl = `https://www.youtube.com/watch?v=${parsed.id}`;
+          universalUrl = `vnd.youtube://${parsed.id}`;
+          intentPath = `www.youtube.com/watch?v=${parsed.id}`;
+          openParam = parsed.id;
+        } else if (parsed.type === "shorts") {
+          webUrl = `https://www.youtube.com/shorts/${parsed.id}`;
+          universalUrl = `vnd.youtube://shorts/${parsed.id}`;
+          intentPath = `www.youtube.com/shorts/${parsed.id}`;
+          openParam = `shorts:${parsed.id}`;
+        } else if (parsed.type === "channel_handle") {
+          webUrl = `https://www.youtube.com/${parsed.id}`;
+          universalUrl = `vnd.youtube://www.youtube.com/${parsed.id}`;
+          intentPath = `www.youtube.com/${parsed.id}`;
+          openParam = parsed.id;
+        } else if (parsed.type === "channel_id") {
+          webUrl = `https://www.youtube.com/channel/${parsed.id}`;
+          universalUrl = `vnd.youtube://channel/${parsed.id}`;
+          intentPath = `www.youtube.com/channel/${parsed.id}`;
+          openParam = `channel:${parsed.id}`;
+        }
+
+        const intentUrl = `intent://${intentPath}#Intent;package=com.google.android.youtube;scheme=https;end`;
+        const customBase = (localStorage.getItem(BASE_URL_KEY) || "").trim();
+        const currentBase = window.location.href.split("?")[0].split("#")[0];
+        const baseUrl = customBase || currentBase;
+        const smartUrl = `${baseUrl}?open=${encodeURIComponent(openParam)}`;
+
+        return { webUrl, universalUrl, intentUrl, smartUrl, baseUrl, openParam };
+      }
+
+      function updateLocalWarning(baseUrl) {
+        const isLocal = /^file:/i.test(baseUrl) || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(baseUrl);
+        localWarning.classList.toggle("visible", isLocal);
+      }
+
+      function showError(msg) {
+        errorText.textContent = msg;
+        errorBox.classList.add("visible");
+        resultsCard.classList.remove("visible");
+      }
+
+      function hideError() {
+        errorBox.classList.remove("visible");
+      }
+
+      async function handleConvert(saveRecord = true) {
+        const parsed = parseYouTubeUrl(ytInput.value);
+        if (!parsed) {
+          showError("Geçersiz YouTube bağlantısı! Lütfen geçerli bir video, youtu.be, Shorts, embed veya kanal linki girin.");
+          return;
+        }
+
+        hideError();
+        lastParsed = parsed;
+        const links = buildLinks(parsed);
+
+        typeBadge.textContent = parsed.label;
+        parsedValue.textContent = parsed.id;
+
+        outUniversal.textContent = links.universalUrl;
+        outIntent.textContent = links.intentUrl;
+        outSmart.textContent = links.smartUrl;
+
+        testUniversal.href = links.universalUrl;
+        testIntent.href = links.intentUrl;
+        testSmart.href = links.smartUrl;
+
+        updateLocalWarning(links.baseUrl);
+        resultsCard.classList.add("visible");
+
+        if (saveRecord) {
+          const customName = (shortNameInput.value || "").trim();
+          const defaultName = `${parsed.label.replace(/^[^\wğüşöçıİĞÜŞÖÇ]+/, "").trim()} • ${parsed.id}`;
+          await addRecord({
+            shortName: customName || defaultName,
+            label: parsed.label,
+            parsedId: parsed.id,
+            originalUrl: ytInput.value.trim(),
+            universalUrl: links.universalUrl,
+            intentUrl: links.intentUrl,
+            smartUrl: links.smartUrl,
+            createdAt: Date.now()
+          });
+          shortNameInput.value = "";
+        }
+      }
+
+      // Click-to-copy on generated link outputs & copy buttons
+      document.querySelectorAll(".link-output").forEach((el) => {
+        el.title = "Kopyalamak için tıklayın";
+        el.addEventListener("click", async () => {
+          const ok = await copyText(el.textContent);
+          if (ok) {
+            el.classList.add("copied-flash");
+            setTimeout(() => el.classList.remove("copied-flash"), 900);
+          }
+        });
+      });
+
+      document.querySelectorAll(".btn-copy").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.getAttribute("data-target");
+          const text = document.getElementById(targetId).textContent;
+          const ok = await copyText(text);
+          if (!ok) return;
+
+          const orig = btn.textContent;
+          btn.textContent = "Kopyalandı!";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove("copied");
+          }, 1600);
+        });
+      });
+
+      // Delegated click-to-copy & delete inside saved records list
+      savedList.addEventListener("click", async (e) => {
+        const copyBtn = e.target.closest("[data-copy-url]");
+        if (copyBtn) {
+          const url = copyBtn.getAttribute("data-copy-url");
+          await copyText(url);
+          return;
+        }
+
+        const delBtn = e.target.closest("[data-delete-id]");
+        if (delBtn) {
+          const idAttr = delBtn.getAttribute("data-delete-id");
+          const id = Number(idAttr);
+          await deleteRecord(Number.isNaN(id) ? idAttr : id);
+          showToast("Kayıt silindi.");
+        }
+      });
+
+      searchInput.addEventListener("input", () => {
+        visibleLimit = PAGE_SIZE;
+        renderSavedList();
+      });
+
+      loadMoreBtn.addEventListener("click", () => {
+        visibleLimit += PAGE_SIZE;
+        renderSavedList();
+      });
+
+      clearAllBtn.addEventListener("click", async () => {
+        await clearAllRecords();
+        showToast("Tüm kayıtlar silindi.");
+      });
+
+      // Sample chips
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          ytInput.value = chip.getAttribute("data-sample");
+          handleConvert(true);
+        });
+      });
+
+      convertBtn.addEventListener("click", () => handleConvert(true));
+      ytInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleConvert(true);
+      });
+      shortNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleConvert(true);
+      });
+
+      // Smart Redirect (?open=ID) Logic
+      function handleSmartRedirect() {
+        const params = new URLSearchParams(window.location.search);
+        const openVal = params.get("open");
+        if (!openVal) return;
+
+        let parsed = null;
+        if (openVal.startsWith("shorts:")) {
+          const id = openVal.slice(7);
+          if (/^[a-zA-Z0-9_-]{11}$/.test(id)) {
+            parsed = { type: "shorts", id };
+          }
+        } else if (openVal.startsWith("@")) {
+          if (/^@[a-zA-Z0-9._-]+$/.test(openVal)) {
+            parsed = { type: "channel_handle", id: openVal };
+          }
+        } else if (openVal.startsWith("channel:")) {
+          const id = openVal.slice(8);
+          if (/^UC[a-zA-Z0-9_-]{20,}$/.test(id)) {
+            parsed = { type: "channel_id", id };
+          }
+        } else if (/^[a-zA-Z0-9_-]{11}$/.test(openVal)) {
+          parsed = { type: "video", id: openVal };
+        }
+
+        if (!parsed) return;
+
+        const links = buildLinks(parsed);
+        converterCard.style.display = "none";
+        resultsCard.style.display = "none";
+        savedCard.style.display = "none";
+        redirectScreen.classList.add("visible");
+
+        const redirectInfo = document.getElementById("redirectInfo");
+        const manualFallbackBtn = document.getElementById("manualFallbackBtn");
+        manualFallbackBtn.href = links.webUrl;
+
+        const ua = navigator.userAgent || "";
+        const isAndroid = /Android/i.test(ua);
+        const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+        if (isAndroid) {
+          redirectInfo.textContent = "Android cihaz algılandı. YouTube uygulaması Intent ile açılıyor...";
+          window.location.href = links.intentUrl;
+        } else if (isIOS) {
+          redirectInfo.textContent = "iOS cihaz algılandı. YouTube uygulaması açılıyor (yüklü değilse 1.5 sn sonra web sürümüne geçilecek)...";
+          const fallbackTimer = setTimeout(() => {
+            window.location.href = links.webUrl;
+          }, 1500);
+
+          document.addEventListener("visibilitychange", () => {
+            if (document.hidden) clearTimeout(fallbackTimer);
+          });
+          window.addEventListener("pagehide", () => clearTimeout(fallbackTimer));
+
+          window.location.href = links.universalUrl;
+        } else {
+          redirectInfo.textContent = "Masaüstü tarayıcı algılandı. YouTube web sayfasına yönlendiriliyor...";
+          window.location.href = links.webUrl;
+        }
+      }
+
+      async function updateAllSmartUrls(newBase) {
+        for (const rec of allRecords) {
+          const qIdx = (rec.smartUrl || "").indexOf("?open=");
+          if (qIdx !== -1) {
+            rec.smartUrl = newBase + rec.smartUrl.slice(qIdx);
+            if (db) {
+              await new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, "readwrite");
+                tx.objectStore(STORE_NAME).put(rec);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+              });
+            }
+          }
+        }
+        if (!db) {
+          try {
+            localStorage.setItem("yt_deeplink_records", JSON.stringify(allRecords));
+          } catch {}
+        }
+        renderSavedList();
+      }
+
+      saveBaseUrlBtn.addEventListener("click", async () => {
+        const val = (baseUrlInput.value || "").trim().split("?")[0].split("#")[0];
+        if (!val) {
+          localStorage.removeItem(BASE_URL_KEY);
+          showToast("Varsayılan adrese dönüldü.");
+        } else if (!/^https?:\/\/.+/i.test(val)) {
+          showError("Yayın adresi https:// veya http:// ile başlamalıdır.");
+          return;
+        } else {
+          hideError();
+          localStorage.setItem(BASE_URL_KEY, val);
+          await updateAllSmartUrls(val);
+          showToast("Yayın adresi kaydedildi ve linkler güncellendi!");
+        }
+
+        if (lastParsed) {
+          const links = buildLinks(lastParsed);
+          outSmart.textContent = links.smartUrl;
+          testSmart.href = links.smartUrl;
+          updateLocalWarning(links.baseUrl);
+        } else {
+          updateLocalWarning(val || window.location.href);
+        }
+      });
+
+      async function init() {
+        handleSmartRedirect();
+        const savedBase = localStorage.getItem(BASE_URL_KEY) || "";
+        if (savedBase) baseUrlInput.value = savedBase;
+        updateLocalWarning(savedBase || window.location.href);
+        db = await openDatabase();
+        await loadAllRecords();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

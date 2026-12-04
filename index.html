@@ -4,6 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>YouTube Deep Link Dönüştürücü</title>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var openVal = params.get("open");
+      if (!openVal) return;
+      var valid =
+        (openVal.indexOf("shorts:") === 0 && /^[a-zA-Z0-9_-]{11}$/.test(openVal.slice(7))) ||
+        (openVal.indexOf("@") === 0 && /^@[a-zA-Z0-9._-]+$/.test(openVal)) ||
+        (openVal.indexOf("channel:") === 0 && /^UC[a-zA-Z0-9_-]{20,}$/.test(openVal.slice(8))) ||
+        /^[a-zA-Z0-9_-]{11}$/.test(openVal);
+      if (valid) {
+        document.documentElement.classList.add("is-redirecting");
+      }
+    })();
+  </script>
   <style>
     :root {
       --bg: #09090b;
@@ -731,27 +746,47 @@
     .redirect-screen {
       display: none;
       text-align: center;
-      padding: 36px 24px;
-      gap: 16px;
+      padding: 24px;
+      gap: 20px;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
 
-    .redirect-screen.visible {
+    .redirect-screen.visible,
+    html.is-redirecting .redirect-screen {
       display: flex;
     }
 
-    .spinner {
-      width: 38px;
-      height: 38px;
-      border: 3px solid var(--surface-2);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+    html.is-redirecting body {
+      justify-content: center;
+      padding: 24px;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    html.is-redirecting .header,
+    html.is-redirecting #converterCard,
+    html.is-redirecting #resultsCard,
+    html.is-redirecting #savedCard,
+    html.is-redirecting .footer-note {
+      display: none !important;
+    }
+
+    .yt-redirect-logo {
+      width: 84px;
+      height: 60px;
+      filter: drop-shadow(0 8px 24px rgba(255, 0, 0, 0.35));
+    }
+
+    .redirect-text {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
     }
 
     .footer-note {
@@ -792,14 +827,12 @@
     </header>
 
     <!-- Akıllı Yönlendirme Ekranı (?open=...) -->
-    <section class="card redirect-screen" id="redirectScreen" aria-live="polite">
-      <div class="spinner"></div>
-      <h2 style="font-size:1.2rem;">YouTube Uygulamasına Yönlendiriliyor...</h2>
-      <p class="subtitle" id="redirectInfo">Cihazınız algılanıyor ve uygun bağlantı hazırlanıyor.</p>
-      <div class="test-buttons" style="justify-content:center;">
-        <a class="btn-primary" id="manualFallbackBtn" href="#" style="text-decoration:none;">YouTube'da Aç</a>
-        <a class="btn-test" href="?" id="backToToolBtn">Dönüştürücüye Dön</a>
-      </div>
+    <section class="redirect-screen" id="redirectScreen" aria-live="polite">
+      <svg class="yt-redirect-logo" viewBox="0 0 90 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="YouTube">
+        <rect width="90" height="64" rx="16" fill="#FF0000"/>
+        <path d="M36 20L60 32L36 44V20Z" fill="#FFFFFF"/>
+      </svg>
+      <p class="redirect-text">Videoya yönlendiriliyorsunuz</p>
     </section>
 
     <!-- Ana Dönüştürücü Kartı -->
@@ -1490,24 +1523,19 @@
         if (!parsed) return;
 
         const links = buildLinks(parsed);
+        document.documentElement.classList.add("is-redirecting");
         converterCard.style.display = "none";
         resultsCard.style.display = "none";
         savedCard.style.display = "none";
         redirectScreen.classList.add("visible");
-
-        const redirectInfo = document.getElementById("redirectInfo");
-        const manualFallbackBtn = document.getElementById("manualFallbackBtn");
-        manualFallbackBtn.href = links.webUrl;
 
         const ua = navigator.userAgent || "";
         const isAndroid = /Android/i.test(ua);
         const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
         if (isAndroid) {
-          redirectInfo.textContent = "Android cihaz algılandı. YouTube uygulaması Intent ile açılıyor...";
           window.location.href = links.intentUrl;
         } else if (isIOS) {
-          redirectInfo.textContent = "iOS cihaz algılandı. YouTube uygulaması açılıyor (yüklü değilse 1.5 sn sonra web sürümüne geçilecek)...";
           const fallbackTimer = setTimeout(() => {
             window.location.href = links.webUrl;
           }, 1500);
@@ -1519,7 +1547,6 @@
 
           window.location.href = links.universalUrl;
         } else {
-          redirectInfo.textContent = "Masaüstü tarayıcı algılandı. YouTube web sayfasına yönlendiriliyor...";
           window.location.href = links.webUrl;
         }
       }
